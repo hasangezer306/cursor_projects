@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Runner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at 50% 0%, #1a0a2e 0%, #0d0221 40%, #000 100%);
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+        radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(2px 2px at 50px 160px, #fff, transparent),
+        radial-gradient(2px 2px at 90px 40px, rgba(255,255,255,0.6), transparent),
+        radial-gradient(2px 2px at 130px 80px, #fff, transparent);
+      background-size: 200px 200px;
+      animation: twinkle 4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      color: #a78bfa;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 10px #6366f1, 2px 2px 0 #1e1b4b;
+    }
+
+    .game-container {
+      position: relative;
+      width: 800px;
+      height: 200px;
+      background: linear-gradient(180deg, #0f0a1e 0%, #1e1b4b 50%, #312e81 100%);
+      border: 4px solid #6366f1;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 0 60px rgba(99, 102, 241, 0.2),
+        0 0 30px rgba(99, 102, 241, 0.3),
+        6px 6px 0 #312e81;
+      overflow: hidden;
+    }
+
+    .game-container::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(1px 1px at 50px 50px, rgba(255,255,255,0.4), transparent),
+        radial-gradient(1px 1px at 150px 100px, rgba(255,255,255,0.3), transparent),
+        radial-gradient(1px 1px at 300px 30px, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 450px 150px, rgba(255,255,255,0.3), transparent),
+        radial-gradient(1px 1px at 600px 80px, rgba(255,255,255,0.4), transparent),
+        radial-gradient(1px 1px at 750px 120px, rgba(255,255,255,0.3), transparent);
+      pointer-events: none;
+    }
+
+    .ground {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 200%;
+      height: 28px;
+      background: repeating-linear-gradient(
+        90deg,
+        #4b5563 0px,
+        #374151 15px,
+        #4b5563 30px,
+        #6b7280 45px,
+        #374151 60px
+      );
+      box-shadow: inset 0 -4px 8px rgba(0,0,0,0.4);
+      animation: groundMove 0.08s linear infinite;
+    }
+
+    .ground::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.3), transparent);
+      animation: groundMove 0.08s linear infinite;
+    }
+
+    .ground.paused,
+    .ground.paused::after {
+      animation-play-state: paused;
+    }
+
+    @keyframes groundMove {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-40px); }
+    }
+
+    .astronaut {
+      position: absolute;
+      bottom: 28px;
+      left: 50px;
+      width: 40px;
+      height: 48px;
+      transition: bottom 0.08s ease-out;
+      z-index: 10;
+    }
+
+    .astronaut-helmet {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 50%, #9ca3af 100%);
+      border-radius: 50%;
+      border: 3px solid #6b7280;
+      box-shadow:
+        inset -4px -4px 8px rgba(255,255,255,0.5),
+        inset 4px 4px 8px rgba(0,0,0,0.1),
+        0 0 0 2px #4b5563;
+    }
+
+    .astronaut-helmet::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      width: 8px;
+      height: 6px;
+      background: linear-gradient(135deg, #93c5fd 0%, #60a5fa 50%, #3b82f6 100%);
+      border-radius: 50%;
+      opacity: 0.9;
+    }
+
+    .astronaut-body {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 22px;
+      background: linear-gradient(180deg, #374151 0%, #1f2937 100%);
+      border-radius: 4px;
+      border: 2px solid #4b5563;
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.1);
+    }
+
+    .astronaut-body::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 8px;
+      height: 6px;
+      background: #6366f1;
+      border-radius: 2px;
+    }
+
+    .astronaut.run .astronaut-leg {
+      animation: legRun 0.1s steps(2) infinite;
+    }
+
+    .astronaut-leg {
+      position: absolute;
+      bottom: 0;
+      width: 8px;
+      height: 12px;
+      background: #374151;
+      border-radius: 2px;
+      border: 1px solid #4b5563;
+    }
+
+    .astronaut-leg:nth-child(1) { left: 10px; }
+    .astronaut-leg:nth-child(2) { left: 22px; }
+
+    @keyframes legRun {
+      0% { transform: scaleY(1); }
+      100% { transform: scaleY(0.6); }
+    }
+
+    .obstacle {
+      position: absolute;
+      bottom: 28px;
+      left: 0;
+      width: 32px;
+      height: 36px;
+      background: linear-gradient(145deg, #4b5563 0%, #374151 50%, #1f2937 100%);
+      border-radius: 50% 45% 50% 48%;
+      border: 2px solid #6b7280;
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.3);
+      z-index: 5;
+    }
+
+    .obstacle::before {
+      content: '';
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      width: 8px;
+      height: 8px;
+      background: rgba(0,0,0,0.3);
+      border-radius: 50%;
+    }
+
+    .obstacle.asteroid::after {
+      content: '';
+      position: absolute;
+      bottom: 8px;
+      right: 4px;
+      width: 10px;
+      height: 10px;
+      background: linear-gradient(145deg, #374151 0%, #1f2937 100%);
+      border-radius: 48% 50% 45% 50%;
+      border: 1px solid #4b5563;
+    }
+
+    .obstacle.paused {
+      animation-play-state: paused;
+    }
+
+    .planet {
+      position: absolute;
+      border-radius: 50%;
+      animation: planetMove 12s linear infinite;
+      box-shadow: inset -8px -8px 16px rgba(0,0,0,0.3);
+    }
+
+    .planet.paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes planetMove {
+      0% { right: -80px; }
+      100% { right: 880px; }
+    }
+
+    .planet-small {
+      width: 24px;
+      height: 24px;
+      background: radial-gradient(circle at 30% 30%, #a78bfa, #6366f1);
+    }
+
+    .planet-medium {
+      width: 36px;
+      height: 36px;
+      background: radial-gradient(circle at 30% 30%, #818cf8, #4f46e5);
+    }
+
+    .planet-large {
+      width: 48px;
+      height: 48px;
+      background: radial-gradient(circle at 30% 30%, #6366f1, #3730a3);
+    }
+
+    .score-board {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 0.65rem;
+      color: #a78bfa;
+      z-index: 20;
+      text-shadow: 0 0 8px rgba(99, 102, 241, 0.5);
+    }
+
+    .high-score {
+      margin-top: 4px;
+      font-size: 0.5rem;
+      color: #818cf8;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 10, 30, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay h2 {
+      font-size: 1rem;
+      color: #a78bfa;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 10px #6366f1;
+    }
+
+    .overlay p {
+      font-size: 0.6rem;
+      color: #818cf8;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.6rem;
+      padding: 12px 24px;
+      background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+      color: #fff;
+      border: 2px solid #818cf8;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: transform 0.1s;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .instructions {
+      font-size: 0.5rem;
+      color: #818cf8;
+      margin-top: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>SPACE RUNNER</h1>
+  <div class="game-container" id="gameContainer" tabindex="0">
+    <div class="score-board">
+      <div class="score">SCORE: 0</div>
+      <div class="high-score">BEST: 0</div>
+    </div>
+
+    <div class="ground" id="ground"></div>
+
+    <div class="astronaut" id="astronaut">
+      <div class="astronaut-helmet"></div>
+      <div class="astronaut-body"></div>
+      <div class="astronaut-leg"></div>
+      <div class="astronaut-leg"></div>
+    </div>
+
+    <div class="overlay visible" id="startOverlay">
+      <h2>READY?</h2>
+      <p>Press SPACE or tap to start</p>
+      <button class="btn" id="startBtn">START</button>
+    </div>
+
+    <div class="overlay" id="gameOverOverlay">
+      <h2>GAME OVER</h2>
+      <p>Score: <span id="finalScore">0</span></p>
+      <button class="btn" id="restartBtn">PLAY AGAIN</button>
+    </div>
+  </div>
+  <p class="instructions">SPACE or UP or tap — jump</p>
+
+  <script>
+    const container = document.querySelector('.game-container');
+    const astronaut = document.getElementById('astronaut');
+    const ground = document.getElementById('ground');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const scoreEl = document.querySelector('.score');
+    const highScoreEl = document.querySelector('.high-score');
+    const finalScoreEl = document.getElementById('finalScore');
+
+    const GRAVITY = 0.6;
+    const JUMP_FORCE = 14;
+    const GROUND_Y = 28;
+    const ASTRONAUT_HEIGHT = 48;
+    const ASTRONAUT_WIDTH = 40;
+    const OBSTACLE_WIDTH = 32;
+    const OBSTACLE_HEIGHT = 36;
+    const GAME_SPEED = 8;
+    const MIN_GAP = 400;
+    const MAX_GAP = 700;
+
+    let gameRunning = false;
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('dinoHighScore') || '0');
+    let velocity = 0;
+    let astronautY = 0;
+    let isJumping = false;
+    let lastFrameTime = 0;
+    let obstacles = [];
+    let planets = [];
+    let animationId = null;
+    let scoreInterval = null;
+    const OBSTACLE_SPEED = 10;
+
+    highScoreEl.textContent = `BEST: ${highScore}`;
+
+    function spawnPlanet() {
+      const sizes = ['planet-small', 'planet-medium', 'planet-large'];
+      const planet = document.createElement('div');
+      planet.className = 'planet ' + sizes[Math.floor(Math.random() * sizes.length)];
+      planet.style.top = `${15 + Math.random() * 100}px`;
+      planet.style.animationDuration = `${10 + Math.random() * 8}s`;
+      planet.style.animationDelay = `${Math.random() * 2}s`;
+      container.appendChild(planet);
+      planets.push(planet);
+      if (planets.length > 4) {
+        const old = planets.shift();
+        old.remove();
+      }
+    }
+
+    function createObstacle() {
+      const obstacle = document.createElement('div');
+      obstacle.className = 'obstacle asteroid';
+      const x = container.offsetWidth;
+      obstacle.style.left = x + 'px';
+      container.appendChild(obstacle);
+      obstacles.push({
+        el: obstacle,
+        x: x,
+        width: OBSTACLE_WIDTH,
+        height: OBSTACLE_HEIGHT
+      });
+    }
+
+    function checkCollision() {
+      const astroLeft = 50;
+      const astroRight = 50 + ASTRONAUT_WIDTH - 8;
+      const astroTop = container.offsetHeight - GROUND_Y - ASTRONAUT_HEIGHT - astronautY + 8;
+      const astroBottom = container.offsetHeight - GROUND_Y - astronautY - 8;
+
+      for (const obs of obstacles) {
+        const obsLeft = obs.x;
+        const obsRight = obs.x + obs.width;
+        const obsTop = container.offsetHeight - GROUND_Y - obs.height + 5;
+        const obsBottom = container.offsetHeight - GROUND_Y - 5;
+
+        if (astroRight > obsLeft + 6 && astroLeft < obsRight - 6 &&
+            astroBottom > obsTop && astroTop < obsBottom) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function updateObstacles(delta) {
+      const speed = OBSTACLE_SPEED + Math.min(score / 100, 5);
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= speed * (delta / 16);
+        obs.el.style.left = obs.x + 'px';
+        if (obs.x < -50) {
+          obs.el.remove();
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (!gameRunning) return;
+
+      const delta = timestamp - (lastFrameTime || timestamp);
+      lastFrameTime = timestamp;
+
+      if (isJumping) {
+        velocity -= GRAVITY;
+        astronautY += velocity;
+        if (astronautY <= 0) {
+          astronautY = 0;
+          velocity = 0;
+          isJumping = false;
+          astronaut.classList.remove('jump');
+          astronaut.classList.add('run');
+        }
+        astronaut.style.bottom = `${GROUND_Y + astronautY}px`;
+      }
+
+      updateObstacles(delta);
+
+      if (checkCollision()) {
+        endGame();
+        return;
+      }
+
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    function jump() {
+      if (!gameRunning) return;
+      if (!isJumping) {
+        isJumping = true;
+        astronaut.classList.remove('run');
+        astronaut.classList.add('jump');
+        velocity = JUMP_FORCE;
+      }
+    }
+
+    function startGame() {
+      obstacles.forEach(o => o.el.remove());
+      obstacles = [];
+      astronaut.classList.remove('jump');
+      astronaut.classList.add('run');
+      astronaut.style.bottom = `${GROUND_Y}px`;
+      astronautY = 0;
+      velocity = 0;
+      isJumping = false;
+      score = 0;
+      scoreEl.textContent = 'SCORE: 0';
+      startOverlay.classList.remove('visible');
+      gameOverOverlay.classList.remove('visible');
+      ground.classList.remove('paused');
+      document.querySelectorAll('.obstacle').forEach(el => el.classList.remove('paused'));
+      document.querySelectorAll('.planet').forEach(el => el.classList.remove('paused'));
+
+      gameRunning = true;
+      lastFrameTime = performance.now();
+      scheduleObstacle();
+      gameContainer.focus();
+      scoreInterval = setInterval(() => {
+        score++;
+        scoreEl.textContent = `SCORE: ${score}`;
+        if (score > highScore) {
+          highScore = score;
+          highScoreEl.textContent = `BEST: ${highScore}`;
+          localStorage.setItem('dinoHighScore', highScore);
+        }
+      }, 100);
+      requestAnimationFrame(gameLoop);
+    }
+
+    function scheduleObstacle() {
+      if (!gameRunning) return;
+      createObstacle();
+      const gap = MIN_GAP + Math.random() * (MAX_GAP - MIN_GAP) - Math.min(score, 300);
+      setTimeout(scheduleObstacle, Math.max(gap, 250));
+    }
+
+    function endGame() {
+      gameRunning = false;
+      cancelAnimationFrame(animationId);
+      clearInterval(scoreInterval);
+      ground.classList.add('paused');
+      document.querySelectorAll('.obstacle').forEach(el => el.classList.add('paused'));
+      document.querySelectorAll('.planet').forEach(el => el.classList.add('paused'));
+      finalScoreEl.textContent = score;
+      gameOverOverlay.classList.add('visible');
+    }
+
+    const gameContainer = document.getElementById('gameContainer');
+
+    document.addEventListener('keydown', (e) => {
+      const isJumpKey = e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Tab' ||
+                        e.key === ' ' || e.key === 'ArrowUp';
+      if (isJumpKey) {
+        e.preventDefault();
+        if (!gameRunning && !startOverlay.classList.contains('visible')) {
+          startGame();
+        } else if (gameRunning) {
+          jump();
+        }
+      }
+    });
+
+    gameContainer.addEventListener('click', () => gameContainer.focus());
+
+    startBtn.addEventListener('click', () => {
+      startOverlay.classList.remove('visible');
+      startGame();
+    });
+
+    restartBtn.addEventListener('click', startGame);
+
+    container.addEventListener('click', (e) => {
+      if (gameOverOverlay.classList.contains('visible')) return;
+      if (!gameRunning && startOverlay.classList.contains('visible')) {
+        startOverlay.classList.remove('visible');
+        startGame();
+      } else if (gameRunning) {
+        jump();
+      }
+    });
+
+    setInterval(spawnPlanet, 3500);
+    spawnPlanet();
+  </script>
+</body>
+</html>
